@@ -1,98 +1,49 @@
 # Training-Free Large Language Model Routing via Neighborhood Retrieval and Collaborative Aggregation
 
-Core implementation of the proposed training-free router. For each query, the router retrieves similar reference queries, estimates each candidate model’s accuracy from observed outcomes, combines the query-neighborhood estimate with a collaborative estimate from other models, and selects a model. In cost-aware settings, it also estimates each candidate’s cost for the query.
+[![Python 3.9+](https://img.shields.io/badge/Python-3.9%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![NumPy 1.24+](https://img.shields.io/badge/NumPy-1.24%2B-4DABCF?logo=numpy&logoColor=white)](https://numpy.org/)
+[![Core router](https://img.shields.io/badge/Release-core%20router-18836F)](#release-scope)
 
-**Paper:** [Find “Training-Free Large Language Model Routing via Neighborhood Retrieval and Collaborative Aggregation” on ScienceDirect](https://www.sciencedirect.com/search?qs=Training-free%20large%20language%20model%20routing%20via%20neighborhood%20retrieval%20and%20collaborative%20aggregation)
+**Paper:** [Find the article on ESWA / ScienceDirect](https://www.sciencedirect.com/search?qs=Training-free%20large%20language%20model%20routing%20via%20neighborhood%20retrieval%20and%20collaborative%20aggregation)
 
-![Figure 1 from the paper: overall pipeline of the fusion router](docs/paper-figure-1.png)
+**Benchmark and data:** [LLMRouterBench project](https://github.com/ynulihao/LLMRouterBench) · [ACL Anthology paper](https://aclanthology.org/2026.findings-acl.1881/)
 
-*Figure 1 from the paper. The score entries in the diagram are illustrative schematic marks; they are not benchmark observations.*
+<p align="center">
+  <img src="docs/paper-figure-1.png" alt="Figure 1 from the paper: overall pipeline of query-neighborhood retrieval, model-neighborhood collaboration, adaptive evidence fusion, cost estimation, and routing" width="100%">
+</p>
 
-## Scope
+<p align="center"><em>Figure 1 from the paper. The marks in the observation table are schematic illustrations, not benchmark records.</em></p>
 
-This repository provides the full-history core router:
+## Contents
 
-- Cosine nearest-neighbor retrieval over caller-supplied embeddings.
-- Kernel-weighted estimates of model accuracy from reference outcomes.
-- Correlation-weighted collaborative estimates across candidate models.
-- Support-weighted fusion of query-neighborhood and collaborative evidence.
-- Optional query-level cost estimates and accuracy–cost model selection.
-- Python API and command-line interface.
+- [Release scope](#release-scope)
+- [Method](#method)
+- [Install and run](#install-and-run)
+- [Input format](#input-format)
+- [Fixed profiles](#fixed-profiles)
+- [Repository layout](#repository-layout)
+- [Benchmark, data, and reproduction](#benchmark-data-and-reproduction)
 
-The code does not train a router or an embedding model. It expects the caller to provide embeddings and observed reference outcomes. Every candidate must have an observed score for every reference query. This release does not implement cold-start probes, partial-label routing, ablations, figure generation, or the full evaluation pipeline used for the paper.
+## Release scope
 
-## Repository layout
-
-- <code>llm_router/predictors.py</code> implements neighbor search, query-neighborhood estimates, Pearson-weighted peer estimates, and adaptive fusion.
-- <code>llm_router/decision.py</code> implements accuracy-only and accuracy–cost selection.
-- <code>llm_router/protocol.py</code> contains the fixed parameter profiles used by the main experiments.
-- <code>llm_router/__init__.py</code> validates inputs and connects prediction to model selection.
-- <code>llm_router/__main__.py</code> provides the NPZ command-line interface.
-
-## Installation
-
-Python 3.9 or later is required.
-
-    python -m pip install .
-
-The only runtime dependency is NumPy.
-
-## Python API
-
-    route(
-        train_embeddings,
-        query_embeddings,
-        train_scores,
-        train_costs=None,
-        *,
-        benchmark="performance",
-        alpha=None,
-        batch_size=512,
-    )
-
-| Argument | Shape | Description |
-| --- | --- | --- |
-| <code>train_embeddings</code> | [n_reference, d] | Embeddings for the fully observed reference queries. |
-| <code>query_embeddings</code> | [n_query, d] | Embeddings for queries to route. Reference and query vectors must use the same encoder and feature representation. |
-| <code>train_scores</code> | [n_reference, n_models] | Observed model outcomes. Values must be finite and lie in [0, 1]. |
-| <code>train_costs</code> | [n_reference, n_models] or None | Nonnegative observed costs aligned with <code>train_scores</code>. Required for cost-aware routing. |
-| <code>benchmark</code> | string | Selects one of the fixed profiles below. |
-| <code>alpha</code> | [0, 1] or None | Accuracy weight for cost-aware routing. If omitted, the router selects by predicted accuracy. |
-| <code>batch_size</code> | nonnegative integer | Number of query vectors processed in one similarity-matrix batch. Use 0 to process all queries together. |
-
-The result is a <code>RoutingResult</code> with selected <code>model_indices</code>, the <code>predicted_accuracy</code> matrix, and <code>predicted_cost</code> when reference costs are provided.
-
-Model indices are zero-based and refer to the columns of the supplied score matrix. Keep the candidate-model order identical in the score and cost matrices.
-
-When cost-aware routing is enabled, <code>alpha=1</code> selects the model with the highest predicted accuracy, and <code>alpha=0</code> selects the model with the lowest predicted cost. Intermediate values balance the two after normalizing accuracy and cost across candidates for each query.
-
-## Command line
-
-The CLI reads an NPZ archive containing these arrays:
-
-- <code>train_embeddings</code>
-- <code>query_embeddings</code>
-- <code>train_scores</code>
-- <code>train_costs</code> when using <code>--alpha</code>
-
-For example:
-
-    python -m llm_router inputs.npz \
-      --benchmark performance_cost \
-      --alpha 0.5 \
-      --output routes.npz
-
-The output archive contains <code>model_indices</code> and <code>predicted_accuracy</code>, plus <code>predicted_cost</code> when costs were supplied. Input arrays are loaded with pickle disabled. The CLI refuses to overwrite an existing output file.
+This repository provides the fully observed core router. It does not include the original benchmark matrices, embedding caches, or the full evaluation pipeline, so it cannot reproduce every paper table or figure on its own.
 
 ## Method
 
-For query $q$ and reference query $i$, the implementation L2-normalizes their embeddings and computes cosine similarity $s_{qi}=x_q^\top x_i$. It retrieves the $k$ references with the largest similarities and assigns them exponential weights:
+For each query, the router retrieves similar reference queries and estimates each candidate model’s accuracy from their observed outcomes. It also estimates a collaborative prior from the target model’s correlation with other models. A support-weighted fusion combines these two accuracy estimates. For cost-aware routing, a separate neighbor estimate supplies per-query costs, and the router selects a model using the requested accuracy–cost weight.
+
+This is a training-free inference path. It uses caller-provided embeddings and reference outcomes; it does not train a router or an embedding model. Every candidate model must have an observed score for each reference query. Cold-start probes and partial-label routing are not implemented in this release.
+
+<details>
+<summary>Mathematical formulation</summary>
+
+For query $q$ and reference query $i$, the implementation L2-normalizes their embeddings and computes cosine similarity $s_{qi}=x_q^\top x_i$. It retrieves the $k$ references with the largest similarities and assigns them weights
 
 $$
 w_{qi}=\exp\left(-\frac{1-s_{qi}}{\tau}\right).
 $$
 
-For model $m$, the query-neighborhood estimate is the weighted mean of its observed reference outcomes:
+For candidate model $m$, the query-neighborhood estimate is
 
 $$
 \hat p_Q(m\mid q)=
@@ -100,7 +51,7 @@ $$
 {\sum_{i\in N_k(q)}w_{qi}}.
 $$
 
-The collaborative branch computes Pearson correlations between the target model’s reference-outcome vector and those of the other models. A softmax over these correlations, with temperature $\tau_M$, weights the other models’ query-neighborhood estimates. The resulting peer estimate is rescaled to match the target model’s mean outcome on the reference pool.
+The collaborative branch computes Pearson correlations between the target model’s reference-outcome vector and the vectors of the other models. A softmax with temperature $\tau_M$ weights their query-neighborhood estimates. The resulting peer estimate is rescaled to the target model’s mean outcome on the reference pool.
 
 Let $N$ be the number of reference queries. The support-adjusted prior is
 
@@ -110,7 +61,7 @@ $$
 p_0=\beta\hat p_M+(1-\beta)\mu_0,
 $$
 
-and the two estimates are fused as
+and the fused estimate is
 
 $$
 \hat p(m\mid q)=
@@ -118,7 +69,7 @@ $$
 \qquad R_q=\sum_{i\in N_k(q)}w_{qi}.
 $$
 
-In a cost-aware setting, the predicted cost uses a separate neighbor count $k_c$:
+In cost-aware routing, the cost estimate uses its own neighbor count $k_c$
 
 $$
 \hat c(m\mid q)=
@@ -126,7 +77,7 @@ $$
 {\sum_{i\in N_{k_c}(q)}w_{qi}}.
 $$
 
-The router min–max normalizes predicted accuracy and cost across the candidates for each query and selects
+The router min–max normalizes predicted accuracy and cost across candidates for each query and selects
 
 $$
 \arg\max_m\left[
@@ -135,9 +86,34 @@ $$
 \right].
 $$
 
-All candidate costs must use comparable units. For example, do not mix dollars per query with token counts unless they have been converted to a common cost measure.
+All candidate costs must use comparable units.
 
-This implementation uses a fully observed reference pool. It does not implement the paper’s partial-observation or cold-start protocol.
+</details>
+
+## Install and run
+
+Python 3.9 or later is required. NumPy is the only runtime dependency.
+
+    python -m pip install .
+
+For a prepared NPZ input archive:
+
+    python -m llm_router prepared-split.npz --benchmark performance_cost --alpha 0.5 --output routes.npz
+
+The output archive contains <code>model_indices</code> and <code>predicted_accuracy</code>, plus <code>predicted_cost</code> when costs were supplied. Inputs are read with pickle disabled, and the command refuses to overwrite an existing output file.
+
+## Input format
+
+The CLI expects a NumPy NPZ archive containing the following arrays:
+
+| Array | Shape | Meaning |
+| --- | --- | --- |
+| <code>train_embeddings</code> | [n_reference, d] | Embeddings of the fully observed reference queries. |
+| <code>query_embeddings</code> | [n_query, d] | Embeddings for queries to route. Use the same encoder and embedding view as for the references. |
+| <code>train_scores</code> | [n_reference, n_models] | Observed model outcomes, finite and within [0,1]. |
+| <code>train_costs</code> | [n_reference, n_models] | Optional nonnegative costs, aligned with the score matrix. Required when <code>--alpha</code> is used. |
+
+The candidate-model columns in <code>train_scores</code> and <code>train_costs</code> must have the same order. Costs must use comparable units. This NPZ format is the input contract for this package; it is not a file supplied in the LLMRouterBench download.
 
 ## Fixed profiles
 
@@ -147,13 +123,24 @@ This implementation uses a fully observed reference pool. It does not implement 
 | <code>performance_cost</code> | 200 | 0.10 | 50 | 0.10 | 0.707106781187 | 60 | 10 | 2.00 |
 | <code>routerbench</code> | 200 | 0.10 | 50 | 0.10 | 0.707106781187 | 60 | 10 | 2.00 |
 
-These are fixed profiles carried over from the project’s main-experiment configuration. The package does not search for or tune parameters.
+These fixed values are carried over from the project’s main-experiment configuration. This package does not tune parameters.
 
-## Data and reproduction status
+## Repository layout
 
-**Benchmark and data source:** [LLMRouterBench project and data](https://github.com/ynulihao/LLMRouterBench) · [LLMRouterBench paper in ACL Anthology](https://aclanthology.org/2026.findings-acl.1881/).
+| Path | Purpose |
+| --- | --- |
+| <code>llm_router/predictors.py</code> | Neighbor retrieval, local score estimates, peer aggregation, and adaptive fusion. |
+| <code>llm_router/decision.py</code> | Accuracy-only and accuracy–cost model selection. |
+| <code>llm_router/protocol.py</code> | Fixed experiment parameter profiles. |
+| <code>llm_router/__init__.py</code> | Input validation and public <code>route</code> function. |
+| <code>llm_router/__main__.py</code> | NPZ command-line interface. |
+| <code>docs/paper-figure-1.png</code> | Figure 1 rendered from the manuscript PDF. |
 
-No synthetic benchmark records or example score matrices are included. The original LLMRouterBench records and embedding caches are not bundled in this repository. The CLI expects an NPZ archive with the fields listed above; converting the benchmark release to this input schema and reproducing all paper tables require preprocessing, evaluation splits, baselines, and scripts that are outside this core code release.
+## Benchmark, data, and reproduction
+
+The experiment data source is [LLMRouterBench](https://github.com/ynulihao/LLMRouterBench). This repository does not contain its raw benchmark records, the project’s cached query embeddings, or a converter from the upstream release to this package’s NPZ input format. Prepare the arrays described above from the benchmark data before running the router. No synthetic benchmark records or mock score matrices are included.
+
+Reproducing every result in the paper additionally requires the original preprocessing, splits, baselines, and evaluation scripts. These are not part of this core implementation.
 
 ### Note on the project archive
 
