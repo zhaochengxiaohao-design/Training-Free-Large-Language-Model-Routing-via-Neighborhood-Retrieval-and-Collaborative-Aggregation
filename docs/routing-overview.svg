@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="520" viewBox="0 0 1440 520" role="img" aria-labelledby="title desc">
+  <title id="title">Neighborhood retrieval and collaborative aggregation routing pipeline</title>
+  <desc id="desc">A query and fully observed reference pool feed a query-neighborhood estimator and a model-neighborhood collaborative estimator. Adaptive fusion combines accuracy evidence, while a cost estimator supplies costs to the final accuracy-cost decision.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f8fafc"/><stop offset="1" stop-color="#eef4f7"/></linearGradient>
+    <linearGradient id="fusion" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#daf5ec"/><stop offset="1" stop-color="#e7f6ee"/></linearGradient>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#6c8291"/></marker>
+    <marker id="arrow-teal" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#18836f"/></marker>
+    <style>
+      text{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;fill:#193247}
+      .eyebrow{font-size:13px;font-weight:700;letter-spacing:2px;fill:#547183}
+      .heading{font-size:25px;font-weight:700}
+      .sub{font-size:15px;fill:#587184}
+      .card{fill:#fff;stroke:#d7e2e8;stroke-width:1.5}
+      .small{font-size:13px;fill:#587184}
+      .tag{font-size:12px;font-weight:700}
+      .line{fill:none;stroke:#8196a3;stroke-width:2.4;marker-end:url(#arrow)}
+      .lineTeal{fill:none;stroke:#18836f;stroke-width:2.7;marker-end:url(#arrow-teal)}
+    </style>
+  </defs>
+  <rect width="1440" height="520" rx="24" fill="url(#bg)"/>
+  <text x="48" y="53" class="eyebrow">CORE ROUTING PIPELINE</text>
+  <text x="48" y="88" class="heading" font-size="30">Neighborhood evidence, fused per query</text>
+  <text x="48" y="116" class="sub">Training-free inference over a fully observed reference pool</text>
+
+  <rect x="48" y="168" width="230" height="112" rx="18" class="card"/>
+  <circle cx="76" cy="197" r="8" fill="#3984c6"/>
+  <text x="96" y="203" class="tag" fill="#3279b5">NEW QUERY</text>
+  <text x="70" y="238" class="heading" font-size="19">Query embedding</text>
+  <text x="70" y="261" class="small">Same encoder and feature view</text>
+
+  <rect x="48" y="320" width="230" height="145" rx="18" class="card"/>
+  <circle cx="76" cy="350" r="8" fill="#e3a643"/>
+  <text x="96" y="356" class="tag" fill="#956217">REFERENCE POOL</text>
+  <text x="70" y="391" class="heading" font-size="16">Reference data</text>
+  <text x="70" y="416" class="small">Embeddings, scores, and costs</text>
+  <text x="70" y="440" class="small">Observed costs when cost-aware</text>
+
+  <rect x="352" y="150" width="245" height="122" rx="18" class="card"/>
+  <rect x="374" y="171" width="30" height="26" rx="7" fill="#e6f1fb"/>
+  <text x="389" y="189" text-anchor="middle" class="tag" fill="#3279b5">Q</text>
+  <text x="418" y="190" class="tag" fill="#3279b5">QUERY NEIGHBORHOOD</text>
+  <text x="374" y="228" class="heading" font-size="16">Local evidence</text>
+  <text x="374" y="250" class="small">Top-k weighted accuracy</text>
+
+  <rect x="352" y="314" width="245" height="122" rx="18" class="card"/>
+  <rect x="374" y="335" width="30" height="26" rx="7" fill="#fff1dc"/>
+  <text x="389" y="353" text-anchor="middle" class="tag" fill="#956217">M</text>
+  <text x="418" y="354" class="tag" fill="#956217">MODEL NEIGHBORHOOD</text>
+  <text x="374" y="392" class="heading" font-size="16">Peer estimate</text>
+  <text x="374" y="414" class="small">Pearson-weighted peer evidence</text>
+
+  <rect x="675" y="213" width="250" height="147" rx="22" fill="url(#fusion)" stroke="#a8d8c7" stroke-width="1.6"/>
+  <rect x="699" y="237" width="32" height="27" rx="8" fill="#c9ecdf"/>
+  <path d="M707 250h16M715 242v16" stroke="#18836f" stroke-width="2" stroke-linecap="round"/>
+  <text x="744" y="256" class="tag" fill="#176e60">ADAPTIVE EVIDENCE FUSION</text>
+  <text x="699" y="302" class="heading" font-size="18">Support-weighted prior</text>
+  <text x="699" y="329" class="small">Balances local and collaborative signals</text>
+
+  <rect x="675" y="393" width="250" height="72" rx="16" class="card"/>
+  <path d="M701 422h26m-13-13v26" stroke="#bc8b39" stroke-width="2" stroke-linecap="round"/>
+  <text x="744" y="423" class="tag" fill="#956217">COST HEAD</text>
+  <text x="700" y="447" class="small">Cost estimate from neighbors</text>
+
+  <rect x="1022" y="237" width="346" height="143" rx="20" class="card"/>
+  <text x="1050" y="270" class="eyebrow">DECISION</text>
+  <text x="1050" y="308" class="heading" font-size="21">Select a candidate model</text>
+  <text x="1050" y="338" class="sub">Highest predicted accuracy</text>
+  <text x="1050" y="360" class="sub">or accuracy–cost balance</text>
+
+  <path d="M278 218H320V210H352" class="line"/>
+  <path d="M278 238H318V375H352" class="line"/>
+  <path d="M278 363H316V230H352" class="line"/>
+  <path d="M278 393H326V375H352" class="line"/>
+  <path d="M597 211H675" class="lineTeal"/>
+  <path d="M474 272V314" class="line"/>
+  <path d="M597 375H638V306H675" class="line"/>
+  <path d="M925 285H1022" class="lineTeal"/>
+  <path d="M925 429H980V350H1022" class="line"/>
+</svg>

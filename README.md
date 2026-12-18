@@ -2,7 +2,9 @@
 
 Core implementation of the proposed training-free router. For each query, the router retrieves similar reference queries, estimates each candidate model’s accuracy from observed outcomes, combines the query-neighborhood estimate with a collaborative estimate from other models, and selects a model. In cost-aware settings, it also estimates each candidate’s cost for the query.
 
-**Paper:** [Training-Free Large Language Model Routing via Neighborhood Retrieval and Collaborative Aggregation](https://eurekamag.com/research/113/360/113360482.php) · *Expert Systems with Applications* article record.
+**Paper:** [Find “Training-Free Large Language Model Routing via Neighborhood Retrieval and Collaborative Aggregation” on ScienceDirect](https://www.sciencedirect.com/search?qs=Training-free%20large%20language%20model%20routing%20via%20neighborhood%20retrieval%20and%20collaborative%20aggregation)
+
+![Router method overview](docs/routing-overview.svg)
 
 ## Scope
 
@@ -79,7 +81,7 @@ The returned model index is zero-based and points to a column in <code>train_sco
 | <code>train_costs</code> | [n_reference, n_models] or None | Nonnegative observed costs aligned with <code>train_scores</code>. Required for cost-aware routing. |
 | <code>benchmark</code> | string | Selects one of the fixed profiles below. |
 | <code>alpha</code> | [0, 1] or None | Accuracy weight for cost-aware routing. If omitted, the router selects by predicted accuracy. |
-| <code>batch_size</code> | positive integer | Number of query vectors processed in one similarity-matrix batch. Use 0 to process all queries together. |
+| <code>batch_size</code> | nonnegative integer | Number of query vectors processed in one similarity-matrix batch. Use 0 to process all queries together. |
 
 The result is a <code>RoutingResult</code> with selected <code>model_indices</code>, the <code>predicted_accuracy</code> matrix, and <code>predicted_cost</code> when reference costs are provided.
 
