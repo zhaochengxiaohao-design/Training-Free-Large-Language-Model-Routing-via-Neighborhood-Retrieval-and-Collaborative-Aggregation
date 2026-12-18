@@ -1,0 +1,17 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+.env
+.env.*
+.DS_Store
+build/
+dist/
+*.egg-info/
+data/
+cache/
+results/
+*.npz
+*.npy
+*.pkl
+*.safetensors
