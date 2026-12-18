@@ -91,8 +91,10 @@ RouterBench uses five seeds, native 384-dimensional embeddings, and task-family 
 - [Main experimental results](#main-experimental-results)
 - [Release scope](#release-scope)
 - [Method](#method)
-- [Install and run](#install-and-run)
+- [Install](#install)
+- [Prepare benchmark data](#prepare-benchmark-data)
 - [Input format](#input-format)
+- [Run](#run)
 - [Fixed profiles](#fixed-profiles)
 - [Repository layout](#repository-layout)
 - [Benchmark, data, and reproduction](#benchmark-data-and-reproduction)
@@ -163,30 +165,159 @@ All candidate costs must use comparable units.
 
 </details>
 
-## Install and run
+## Install
 
 Python 3.9 or later is required. NumPy is the only runtime dependency.
 
     python -m pip install .
 
-For a prepared NPZ input archive:
+## Prepare benchmark data
 
-    python -m llm_router prepared-split.npz --benchmark performance_cost --alpha 0.5 --output routes.npz
+The router needs a reference set with model outcomes and one embedding per reference and query. This repository does not include the benchmark records or the paper’s embedding caches. In a workspace separate from this router checkout, download the public pre-collected results linked from the [LLMRouterBench Data Download section](https://github.com/ynulihao/LLMRouterBench#data-download). No API collection is needed when using that bundle:
 
-The output archive contains <code>model_indices</code> and <code>predicted_accuracy</code>, plus <code>predicted_cost</code> when costs were supplied. Inputs are read with pickle disabled, and the command refuses to overwrite an existing output file.
+    cd /path/to/workspace
+    git clone https://github.com/ynulihao/LLMRouterBench.git
+    export LLMROUTERBENCH_ROOT="$(pwd)/LLMRouterBench"
+    cd "$LLMROUTERBENCH_ROOT"
+    python -m pip install -r requirements.txt
+
+Set <code>BENCH_ARCHIVE</code> to the downloaded archive’s actual path, then extract it into the benchmark checkout:
+
+    mkdir -p results
+    export BENCH_ARCHIVE=/path/to/downloaded-results.tar.gz
+    tar -xzf "$BENCH_ARCHIVE" -C results
+
+The files should appear under <code>results/bench/</code>. They contain per-query model scores and costs. In the benchmark checkout, use its Avengers-Pro adaptor to create aligned train/test JSONL files. Make a 70/30 split for one seed:
+
+    python -m baselines.adaptors.avengerspro_adaptor \
+      --config config/baseline_config.yaml \
+      --seed 42 --split-ratio 0.7 \
+      --output-dir "$LLMROUTERBENCH_ROOT/prepared/performance_seed42"
+
+For Performance–Cost, use its config and a separate output directory:
+
+    python -m baselines.adaptors.avengerspro_adaptor \
+      --config config/baseline_config_performance_cost.yaml \
+      --seed 42 --split-ratio 0.7 \
+      --output-dir "$LLMROUTERBENCH_ROOT/prepared/performance_cost_seed42"
+
+Each output directory contains <code>seed42_split0.7/train.jsonl</code> and <code>seed42_split0.7/test.jsonl</code>. To generate both settings for all five paper seeds, run the two adaptor commands for each seed:
+
+    for seed in 42 2024 2025 3407 999; do
+      python -m baselines.adaptors.avengerspro_adaptor \
+        --config config/baseline_config.yaml --seed "$seed" --split-ratio 0.7 \
+        --output-dir "$LLMROUTERBENCH_ROOT/prepared/performance_seed$seed"
+      python -m baselines.adaptors.avengerspro_adaptor \
+        --config config/baseline_config_performance_cost.yaml --seed "$seed" --split-ratio 0.7 \
+        --output-dir "$LLMROUTERBENCH_ROOT/prepared/performance_cost_seed$seed"
+    done
+
+For comparison with the paper, use the selected 15 Performance datasets and 20 models, or 10 Performance–Cost datasets and 13 flagship models. The input to this router must contain per-query scores, not benchmark summary tables.
+
+The official adaptor fills missing model outcomes with zero. The router treats every supplied score as observed. Check the raw records before packing, and do not let placeholder zeros stand in for missing outcomes.
+
+### Create embeddings
+
+Embed reference and query sets separately, keeping each JSONL file’s row order unchanged. Use the same frozen encoder, text view, and embedding dimension for both arrays. L2 normalization is optional because the router normalizes vectors before retrieval.
+
+For a general run, the [GTE-Qwen2-7B model card](https://huggingface.co/Alibaba-NLP/gte-Qwen2-7B-instruct) gives the following embedding example. This standard Sentence Transformers output is suitable for a new run, but does not reproduce the paper’s exact cached view:
+
+    from sentence_transformers import SentenceTransformer
+    import json
+    import numpy as np
+    import os
+
+    encoder = SentenceTransformer(
+        "Alibaba-NLP/gte-Qwen2-7B-instruct",
+        trust_remote_code=True,
+    )
+    encoder.max_seq_length = 8192
+
+    def queries(path):
+        with open(path, encoding="utf-8") as stream:
+            return [json.loads(line)["query"] for line in stream if line.strip()]
+
+    root = os.environ["LLMROUTERBENCH_ROOT"]
+    for seed in (42, 2024, 2025, 3407, 999):
+        for setting in ("performance", "performance_cost"):
+            split_dir = f"{root}/prepared/{setting}_seed{seed}/seed{seed}_split0.7"
+            train_x = encoder.encode(
+                queries(f"{split_dir}/train.jsonl"),
+                batch_size=4, convert_to_numpy=True, normalize_embeddings=True,
+            )
+            query_x = encoder.encode(
+                queries(f"{split_dir}/test.jsonl"),
+                batch_size=4, convert_to_numpy=True, normalize_embeddings=True,
+            )
+            np.save(f"{root}/prepared/{setting}_seed{seed}_train_embeddings.npy", train_x)
+            np.save(f"{root}/prepared/{setting}_seed{seed}_query_embeddings.npy", query_x)
+
+The GTE-Qwen2 model has 7 billion parameters. Generating embeddings requires its weights, compatible Transformers dependencies, and sufficient memory. You can also use another fixed encoder consistently for both splits. This standard Sentence Transformers embedding is for a new run and does not reproduce the paper’s cached embedding view.
+
+To run the embedding example above, install its optional dependency in the embedding environment:
+
+    python -m pip install sentence-transformers
+
+To match the paper’s LLMRouterBench experiments, use its 3,584-dimensional GTE views: average the final four layers’ last-token embeddings, with the templated-prompt view for Performance and the raw-query view for Performance–Cost. The Sentence Transformers example above uses a different pooling path. The official adaptor’s <code>query</code> field contains the prompt, so the paper’s raw-query view must be generated from the original query text and joined back by dataset and index.
+
+The paper evaluates RouterBench separately. Its input is the public zero-shot file from [withmartian/routerbench](https://huggingface.co/datasets/withmartian/routerbench), using native 384-dimensional embeddings and splits stratified by evaluation name. The LLMRouterBench adaptor commands above do not prepare RouterBench inputs. That dataset is distributed as a pickle file and needs a separate trusted-data conversion into the NPZ format below.
+
+### Pack aligned arrays into the router’s NPZ format
+
+In the same shell where <code>LLMROUTERBENCH_ROOT</code> was set, switch back to this repository’s root. The command below packs the Performance split:
+
+    cd /path/to/Training-Free-Large-Language-Model-Routing-via-Neighborhood-Retrieval-and-Collaborative-Aggregation
+    python examples/prepare_npz.py \
+      --train-jsonl "$LLMROUTERBENCH_ROOT/prepared/performance_seed42/seed42_split0.7/train.jsonl" \
+      --query-jsonl "$LLMROUTERBENCH_ROOT/prepared/performance_seed42/seed42_split0.7/test.jsonl" \
+      --train-embeddings "$LLMROUTERBENCH_ROOT/prepared/performance_seed42_train_embeddings.npy" \
+      --query-embeddings "$LLMROUTERBENCH_ROOT/prepared/performance_seed42_query_embeddings.npy" \
+      --output "$LLMROUTERBENCH_ROOT/prepared/performance_seed42.npz"
+
+For Performance–Cost, pack its matching split, embeddings, and reference costs:
+
+    python examples/prepare_npz.py \
+      --train-jsonl "$LLMROUTERBENCH_ROOT/prepared/performance_cost_seed42/seed42_split0.7/train.jsonl" \
+      --query-jsonl "$LLMROUTERBENCH_ROOT/prepared/performance_cost_seed42/seed42_split0.7/test.jsonl" \
+      --train-embeddings "$LLMROUTERBENCH_ROOT/prepared/performance_cost_seed42_train_embeddings.npy" \
+      --query-embeddings "$LLMROUTERBENCH_ROOT/prepared/performance_cost_seed42_query_embeddings.npy" \
+      --include-costs \
+      --output "$LLMROUTERBENCH_ROOT/prepared/performance_cost_seed42.npz"
+
+The packer checks row counts, feature dimensions, score ranges, candidate-model columns, and train/test ID overlap. It stores model names and query IDs as metadata. Do not reorder embeddings independently from their JSONL rows. Test scores and costs are not copied into the router input.
 
 ## Input format
 
-The CLI expects a NumPy NPZ archive containing the following arrays:
+The NPZ fields consumed by the CLI are:
 
 | Array | Shape | Meaning |
 | --- | --- | --- |
-| <code>train_embeddings</code> | [n_reference, d] | Embeddings of the fully observed reference queries. |
-| <code>query_embeddings</code> | [n_query, d] | Embeddings for queries to route. Use the same encoder and embedding view as for the references. |
-| <code>train_scores</code> | [n_reference, n_models] | Observed model outcomes, finite and within [0,1]. |
-| <code>train_costs</code> | [n_reference, n_models] | Optional nonnegative costs, aligned with the score matrix. Required when <code>--alpha</code> is used. |
+| <code>train_embeddings</code> | [n_reference, d] | Embeddings aligned row-for-row with the reference JSONL. |
+| <code>query_embeddings</code> | [n_query, d] | Embeddings aligned row-for-row with the query JSONL. |
+| <code>train_scores</code> | [n_reference, n_models] | Reference outcomes, finite and within [0, 1]. Fractional scores are retained. |
+| <code>train_costs</code> | [n_reference, n_models] | Optional nonnegative costs aligned with scores; needed for <code>--alpha</code>. |
 
-The candidate-model columns in <code>train_scores</code> and <code>train_costs</code> must have the same order. Costs must use comparable units. This NPZ format is the input contract for this package; it is not a file supplied in the LLMRouterBench download.
+Keep held-out scores and costs in separate files for evaluation. The router must not receive them as inputs.
+
+## Run
+
+From the root of this repository, run a Performance split:
+
+    mkdir -p results
+    python -m llm_router "$LLMROUTERBENCH_ROOT/prepared/performance_seed42.npz" \
+      --benchmark performance \
+      --output results/performance_seed42.npz
+
+Run a Performance–Cost split at one accuracy–cost weight:
+
+    python -m llm_router "$LLMROUTERBENCH_ROOT/prepared/performance_cost_seed42.npz" \
+      --benchmark performance_cost \
+      --alpha 0.5 \
+      --output results/performance_cost_seed42_alpha_050.npz
+
+The output contains selected <code>model_indices</code>, predicted accuracy for each candidate, and predicted costs for cost-aware runs. Run once per <code>alpha</code> value to trace a curve, using a distinct output file each time. The paper’s Performance–Cost curve uses 51 values from 0 to 1 in steps of 0.02.
+
+Repeat the commands for each seed NPZ. The CLI returns predictions, not paper metrics. To calculate AvgAcc, PerfGain, or CostSave, compare its selected model indices with the held-out scores and costs kept separately. Reproducing the paper also requires its preprocessing, splits, embedding views, baselines, and evaluation workflow.
 
 ## Fixed profiles
 
@@ -207,6 +338,7 @@ These fixed values are carried over from the project’s main-experiment configu
 | <code>llm_router/protocol.py</code> | Fixed experiment parameter profiles. |
 | <code>llm_router/__init__.py</code> | Input validation and public <code>route</code> function. |
 | <code>llm_router/__main__.py</code> | NPZ command-line interface. |
+| <code>examples/prepare_npz.py</code> | Packs aligned benchmark JSONL records and precomputed embeddings into an NPZ input. |
 | <code>docs/paper-figure-1.png</code> | Figure 1 rendered from the manuscript PDF. |
 
 ## Benchmark, data, and reproduction
