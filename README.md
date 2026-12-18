@@ -4,7 +4,9 @@ Core implementation of the proposed training-free router. For each query, the ro
 
 **Paper:** [Find “Training-Free Large Language Model Routing via Neighborhood Retrieval and Collaborative Aggregation” on ScienceDirect](https://www.sciencedirect.com/search?qs=Training-free%20large%20language%20model%20routing%20via%20neighborhood%20retrieval%20and%20collaborative%20aggregation)
 
-![Router method overview](docs/routing-overview.svg)
+![Figure 1 from the paper: overall pipeline of the fusion router](docs/paper-figure-1.png)
+
+*Figure 1 from the paper. The score entries in the diagram are illustrative schematic marks; they are not benchmark observations.*
 
 ## Scope
 
@@ -35,31 +37,6 @@ Python 3.9 or later is required.
 
 The only runtime dependency is NumPy.
 
-## Quick start
-
-    from llm_router import route
-
-    result = route(
-        train_embeddings=[
-            [1.0, 0.0],
-            [0.0, 1.0],
-            [0.8, 0.2],
-            [0.2, 0.8],
-        ],
-        query_embeddings=[[0.9, 0.1]],
-        train_scores=[
-            [1.0, 0.0],
-            [0.0, 1.0],
-            [1.0, 0.0],
-            [0.0, 1.0],
-        ],
-    )
-
-    print(result.model_indices.tolist())  # [0]
-    print(result.predicted_accuracy)
-
-The returned model index is zero-based and points to a column in <code>train_scores</code>. Keep the candidate-model order identical in the score and cost matrices.
-
 ## Python API
 
     route(
@@ -84,6 +61,8 @@ The returned model index is zero-based and points to a column in <code>train_sco
 | <code>batch_size</code> | nonnegative integer | Number of query vectors processed in one similarity-matrix batch. Use 0 to process all queries together. |
 
 The result is a <code>RoutingResult</code> with selected <code>model_indices</code>, the <code>predicted_accuracy</code> matrix, and <code>predicted_cost</code> when reference costs are provided.
+
+Model indices are zero-based and refer to the columns of the supplied score matrix. Keep the candidate-model order identical in the score and cost matrices.
 
 When cost-aware routing is enabled, <code>alpha=1</code> selects the model with the highest predicted accuracy, and <code>alpha=0</code> selects the model with the lowest predicted cost. Intermediate values balance the two after normalizing accuracy and cost across candidates for each query.
 
@@ -172,7 +151,9 @@ These are fixed profiles carried over from the project’s main-experiment confi
 
 ## Data and reproduction status
 
-The benchmark matrices, original query-embedding caches, and full evaluation artifacts are not included. To use this router, provide embeddings and reference outcomes in the formats above. Reproducing every table and figure in the paper also requires benchmark-specific preprocessing, data splits, baselines, and evaluation code, which are outside this release.
+**Benchmark and data source:** [LLMRouterBench project and data](https://github.com/ynulihao/LLMRouterBench) · [LLMRouterBench paper in ACL Anthology](https://aclanthology.org/2026.findings-acl.1881/).
+
+No synthetic benchmark records or example score matrices are included. The original LLMRouterBench records and embedding caches are not bundled in this repository. The CLI expects an NPZ archive with the fields listed above; converting the benchmark release to this input schema and reproducing all paper tables require preprocessing, evaluation splits, baselines, and scripts that are outside this core code release.
 
 ### Note on the project archive
 
