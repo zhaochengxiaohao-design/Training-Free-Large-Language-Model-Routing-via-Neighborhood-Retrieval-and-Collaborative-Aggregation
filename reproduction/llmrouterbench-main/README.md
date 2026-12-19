@@ -1,12 +1,12 @@
 # Reproduce the LLMRouterBench main experiments
 
-This package runs the paper's full-observation adaptive-fusion experiments for the two LLMRouterBench settings: **Performance** and **Performance-Cost**. It includes the routing implementation and two frozen input files, with the five official seeds and expected seed-level and summary metrics.
+[Repository home](../../README.md) · [Paper](https://doi.org/10.1016/j.eswa.2026.135279) · [中文](README_ZH.md)
 
-The inputs contain query features, benchmark scores, costs, model names, query identifiers, datasets, and frozen split indices. They do not contain the original query text or encoder weights. The source released with this package is the data expected by the runner; no live model or embedding API is called.
+This package evaluates the full-observation Performance and Performance–Cost settings using the paper's frozen features, model outcomes, costs, and splits for seeds `42`, `2024`, `2025`, `3407`, and `999`. It runs locally on CPU with NumPy and scikit-learn. RouterBench and the cold-start and probe experiments are separate evaluations described in the paper.
 
-## Install
+## Setup
 
-Python 3.10 or later is recommended. Install the Git LFS client before cloning because each frozen input exceeds GitHub's regular-file size limit:
+Install Python 3.11+ and Git LFS. From a fresh checkout:
 
 ```bash
 git lfs install
@@ -18,34 +18,46 @@ source .venv/bin/activate
 python -m pip install -r reproduction/llmrouterbench-main/code/requirements.txt
 ```
 
-On Windows, activate the environment with `.venv\Scripts\activate`.
+If you already cloned the repository, start with `git lfs pull` from its root. The two inputs total about 268 MB. On Windows PowerShell, activate the environment with `.\.venv\Scripts\Activate.ps1`.
 
-## Run all ten jobs
+## Run both settings
 
 ```bash
-python reproduction/llmrouterbench-main/run_main_experiments.py \
-  --output-dir reproduction/llmrouterbench-main/results \
-  --workers 1 --threads 4
+python reproduction/llmrouterbench-main/run_main_experiments.py
 ```
 
-The runner executes all five seeds for both settings, saves per-seed metrics, curves, route choices, logs, and a five-seed summary. Use a new output directory for a fresh run. `--overwrite` explicitly replaces results in an existing directory.
+The runner executes six methods for each benchmark and seed. Results are written to `reproduction/llmrouterbench-main/results/`. For a fresh run, pass a new path with `--output-dir`.
 
-Each seed is compared with the checked-in reference metrics at a tolerance of `1e-4`. A nonzero exit code means one or more values differ from the archived reference; inspect the comparison JSON and run logs. Floating-point tie handling can vary across numerical-library versions. A comparison failure does not mean the program failed to execute.
+| Output | Contents |
+| --- | --- |
+| `<setting>_seed<seed>_metrics.csv` | Per-seed metrics |
+| `<setting>_seed<seed>_choices.npz` | Selected models and split indices |
+| `<setting>_seed<seed>_curve.csv` | Performance–Cost operating points |
+| `<setting>_seed<seed>_comparison.json` | Per-seed comparison with paper values |
+| `summary/five_seed_summary.csv` | Means and population standard deviations |
+| `run_status.json`, `logs/` | Job exit codes and logs |
 
-## Run one seed
+The default comparison tolerance is `1e-4` in the reported metric units. Inspect the comparison files if the runner exits with code `2`. Small numerical differences across environments can affect routing near ties. The logs distinguish completed runs with metric differences from jobs that failed to execute.
+
+## Run adaptive fusion for one seed
 
 ```bash
 python reproduction/llmrouterbench-main/code/main.py \
-  --benchmark performance --seed 42 \
+  --benchmark performance --seed 42 --methods adaptive \
   --input reproduction/llmrouterbench-main/inputs/performance.npz \
-  --output-dir reproduction/llmrouterbench-main/results_seed42 \
+  --output-dir results/adaptive_performance_seed42 \
   --expected-csv reproduction/llmrouterbench-main/expected/paper_seed_metrics.csv
 ```
 
-Replace `performance` with `performance_cost` to run the cost setting.
+For Performance–Cost, use `--benchmark performance_cost`, `inputs/performance_cost.npz` under this package, and a new output directory.
 
-## Scope and provenance
+## Inputs and reference metrics
 
-The frozen arrays preserve the original model and query axes, outcomes, costs, and official split indices. Absolute machine paths inside the input metadata have been replaced with relative source identifiers; all numeric and categorical NPZ arrays were verified unchanged. `inputs/DATA_MANIFEST.json` records the original local file SHA256 values and the published-package hashes.
+| Input | Queries | Candidate models | Fusion features |
+| --- | ---: | ---: | --- |
+| [`inputs/performance.npz`](inputs/performance.npz) | 11,467 | 20 | GTE last-4 with the templated prompt |
+| [`inputs/performance_cost.npz`](inputs/performance_cost.npz) | 12,448 | 13 | GTE last-4 with the raw query |
 
-This package covers the full-observation Performance and Performance-Cost comparisons. It does not include RouterBench inputs or the paper's cold-start, probe-budget, matrix-completion, and supplementary experiments. For benchmark background, see the [LLMRouterBench project](https://github.com/ynulihao/LLMRouterBench) and its [ACL Anthology paper](https://aclanthology.org/2026.findings-acl.1881/).
+Both inputs preserve the paper's query and model order, scores, costs, and train/test indices. Performance also contains the separate last-token view used by the Avengers baseline. The published files use relative identifiers in source metadata. [The data manifest](inputs/DATA_MANIFEST.json) records the original and packaged SHA256 values and hashes of the unchanged data arrays.
+
+The [`expected/`](expected/) directory contains the reference metrics used by both entry points. Performance reports macro-average accuracy. Performance–Cost reports PerfGain and CostSave against the GPT-5 anchor at their respective operating points.

@@ -1,12 +1,12 @@
 # LLMRouterBench 主实验复现
 
-本目录用于复现论文在 LLMRouterBench 两个设置上的完整观测主实验：**Performance** 与 **Performance-Cost**。包含路由代码、两份冻结输入、五个官方随机种子的划分，以及逐种子和汇总期望指标。
+[仓库首页](../../README.md) · [论文](https://doi.org/10.1016/j.eswa.2026.135279) · [English](README.md)
 
-输入包含查询特征、基准分数、成本、模型名、查询 ID、数据集名和固定划分索引；不含原始查询文本或编码器权重。运行时不调用在线模型或嵌入服务。
+这里可以复现论文在完整观测条件下的 Performance 和 Performance–Cost 实验。冻结输入包含查询特征、模型分数、费用，以及 `42`、`2024`、`2025`、`3407`、`999` 五个种子的划分。程序使用 NumPy 和 scikit-learn 在本地 CPU 上运行。RouterBench、冷启动和探测实验的设置见论文。
 
 ## 安装
 
-两个 NPZ 文件均超过 GitHub 普通文件大小限制，需要 Git LFS：
+准备 Python 3.11+ 和 Git LFS。首次使用时执行：
 
 ```bash
 git lfs install
@@ -18,34 +18,46 @@ source .venv/bin/activate
 python -m pip install -r reproduction/llmrouterbench-main/code/requirements.txt
 ```
 
-建议 Python 3.10 或更高版本。Windows 环境请用 `.venv\Scripts\activate` 激活。
+已克隆仓库时，从仓库根目录的 `git lfs pull` 开始即可。两份输入合计约 268 MB。Windows PowerShell 可用 `.\.venv\Scripts\Activate.ps1` 激活环境。
 
-## 运行十个种子任务
+## 运行两项主实验
 
 ```bash
-python reproduction/llmrouterbench-main/run_main_experiments.py \
-  --output-dir reproduction/llmrouterbench-main/results \
-  --workers 1 --threads 4
+python reproduction/llmrouterbench-main/run_main_experiments.py
 ```
 
-程序会对两种设置各运行五个种子，保存逐种子指标、成本曲线、路由选择、日志和五种子汇总。新运行请使用新的输出目录；只有添加 `--overwrite` 才会覆盖该目录已有结果。
+程序在两个设置的每个种子上运行六种方法，默认写入 `reproduction/llmrouterbench-main/results/`。再次运行时用 `--output-dir` 指定新的目录。
 
-逐种子结果与仓库内参考值按 `1e-4` 容差比较。非零退出码表示至少一个指标与历史参考值有差异，请查看比较 JSON 和运行日志。数值库版本可能改变接近并列时的选择；比较未通过不等于程序没有完成运行。
+| 输出文件 | 内容 |
+| --- | --- |
+| `<设置>_seed<种子>_metrics.csv` | 逐种子指标 |
+| `<设置>_seed<种子>_choices.npz` | 逐查询选模结果和划分索引 |
+| `<设置>_seed<种子>_curve.csv` | Performance–Cost 各权重的结果 |
+| `<设置>_seed<种子>_comparison.json` | 与论文逐种子参考值的比较 |
+| `summary/five_seed_summary.csv` | 五种子均值和总体标准差 |
+| `run_status.json`、`logs/` | 任务退出码和日志 |
 
-## 单独运行一个种子
+默认按指标原单位使用 `1e-4` 的比较容差。退出码为 `2` 时，可查看比较文件和日志。不同环境的浮点计算可能影响接近并列时的选模，日志可区分已跑完但指标有差异的任务与执行失败的任务。
+
+## 单独运行自适应融合
 
 ```bash
 python reproduction/llmrouterbench-main/code/main.py \
-  --benchmark performance --seed 42 \
+  --benchmark performance --seed 42 --methods adaptive \
   --input reproduction/llmrouterbench-main/inputs/performance.npz \
-  --output-dir reproduction/llmrouterbench-main/results_seed42 \
+  --output-dir results/adaptive_performance_seed42 \
   --expected-csv reproduction/llmrouterbench-main/expected/paper_seed_metrics.csv
 ```
 
-将 `performance` 改为 `performance_cost` 可运行成本设置。
+运行成本设置时，使用 `--benchmark performance_cost`，输入换成本目录下的 `inputs/performance_cost.npz`，并指定新的输出目录。
 
-## 数据来源和范围
+## 输入与参考指标
 
-冻结数组保留原模型顺序、查询顺序、答案分数、费用及官方划分。为了移除原始文件中的本机绝对路径，发布副本只规范化了输入元数据中的来源路径；所有 NPZ 数据数组均逐项核对，内容未改。原文件及发布副本的 SHA256 见 `inputs/DATA_MANIFEST.json`。
+| 输入 | 查询数 | 候选模型数 | 融合特征 |
+| --- | ---: | ---: | --- |
+| [`inputs/performance.npz`](inputs/performance.npz) | 11,467 | 20 | GTE 最后四层末 token 池化，带模板提示 |
+| [`inputs/performance_cost.npz`](inputs/performance_cost.npz) | 12,448 | 13 | GTE 最后四层末 token 池化，使用原查询 |
 
-本包只覆盖完整观测条件下的 Performance 和 Performance-Cost 主对比，不包含 RouterBench 输入、冷启动、探测预算、矩阵补全及其他补充实验。基准资料见 [LLMRouterBench 项目](https://github.com/ynulihao/LLMRouterBench) 和 [ACL Anthology 论文](https://aclanthology.org/2026.findings-acl.1881/)。
+两个输入保留论文的查询与模型顺序、分数、费用和训练／测试索引。Performance 还保留 Avengers 基线所用的末 token 特征。发布文件的来源元数据采用相对标识，原文件、发布文件和各数据数组的 SHA256 见[数据清单](inputs/DATA_MANIFEST.json)。
+
+[`expected/`](expected/) 保存逐种子和汇总参考指标。Performance 使用宏平均准确率，Performance–Cost 分别在对应的权重下计算相对 GPT-5 参照模型的 PerfGain 和 CostSave。
