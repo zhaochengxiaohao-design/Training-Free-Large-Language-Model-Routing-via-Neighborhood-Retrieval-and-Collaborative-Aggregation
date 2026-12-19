@@ -1,0 +1,6 @@
+# Runtime dependencies. Use an existing suitable environment; no installer is run.
+numpy>=2.3
+scikit-learn>=1.7
+# Validation only:
+pytest>=8.4
+# Optional explicit --device cpu/cuda/... backend: torch (not required by default).

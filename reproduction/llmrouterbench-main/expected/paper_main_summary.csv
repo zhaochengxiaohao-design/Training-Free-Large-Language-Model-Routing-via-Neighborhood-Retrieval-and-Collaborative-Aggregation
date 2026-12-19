@@ -1,0 +1,29 @@
+benchmark,method,representation,metric,mean,sd_population,variance_population,n_observed,n_expected,n_feasible_seeds,display,source,status
+performance,avengers,gte:last_tok__noprompt,AvgAcc,71.99066162109375,0.5502049321739293,0.30272546738851813,5,5,0,71.99 ± 0.55,formal_five_seed_summary_v7.csv,verified_reproduced
+performance_cost,avengers_pro,gte:lasttok4__noprompt,AvgAcc,68.50122375488282,1.2431041717580218,1.5453079818421973,5,5,5,68.50 ± 1.24,avengers_selected_curves_v7.json,verified_reproduced
+performance_cost,avengers_pro,gte:lasttok4__noprompt,PerfGain,3.870071793344718,0.8611004491351563,0.7414939835007679,5,5,5,3.87 ± 0.86,avengers_selected_curves_v7.json,verified_reproduced
+performance_cost,avengers_pro,gte:lasttok4__noprompt,CostSave,32.58225228283928,4.298689697927736,18.478733119070046,5,5,5,32.58 ± 4.30,avengers_selected_curves_v7.json,verified_reproduced
+performance_cost,avengers_pro,gte:lasttok4__noprompt,CostSave_zero_if_infeasible,32.58225228283928,4.298689697927736,18.478733119070046,5,5,5,32.58 ± 4.30,avengers_selected_curves_v7.json,verified_reproduced
+performance,adaptive,lasttok4__prompt,AvgAcc,73.07637786865234,0.5278440349706649,0.2786193252541125,5,5,0,73.08 ± 0.53,reused_formal_verified_summary_v7.csv,verified_reproduced
+performance,confidence,lasttok4__prompt,AvgAcc,68.99174346923829,1.100799439588255,1.211759406197816,5,5,0,68.99 ± 1.10,reused_formal_verified_summary_v7.csv,verified_reproduced
+performance,proxrouter,lasttok4__prompt,AvgAcc,72.43939971923828,0.6630892286162804,0.4396873251069337,5,5,0,72.44 ± 0.66,reused_formal_verified_summary_v7.csv,verified_reproduced
+performance_cost,adaptive,lasttok4__noprompt,AvgAcc,69.61096649169922,0.9537099461435098,0.9095626613730564,5,5,5,69.61 ± 0.95,reused_formal_verified_summary_v7.csv,verified_reproduced
+performance_cost,adaptive,lasttok4__noprompt,PerfGain,5.561554431915283,1.016776656471749,1.0338347691458694,5,5,5,5.56 ± 1.02,reused_formal_verified_summary_v7.csv,verified_reproduced
+performance_cost,adaptive,lasttok4__noprompt,CostSave,49.38479541777946,4.7631972576965005,22.68804811572746,5,5,5,49.38 ± 4.76,reused_formal_verified_summary_v7.csv,verified_reproduced
+performance_cost,adaptive,lasttok4__noprompt,CostSave_zero_if_infeasible,49.38479541777946,4.7631972576965005,22.68804811572746,5,5,5,49.38 ± 4.76,reused_formal_verified_summary_v7.csv,verified_reproduced
+performance_cost,confidence,lasttok4__noprompt,AvgAcc,68.18147125244141,0.7938905335663219,0.6302621792862192,5,5,5,68.18 ± 0.79,reused_formal_verified_summary_v7.csv,verified_reproduced
+performance_cost,confidence,lasttok4__noprompt,PerfGain,3.3935999870300293,0.6163762002642275,0.3799196202521671,5,5,5,3.39 ± 0.62,reused_formal_verified_summary_v7.csv,verified_reproduced
+performance_cost,confidence,lasttok4__noprompt,CostSave,15.202053613757641,3.177159760534723,10.094344143961056,5,5,5,15.20 ± 3.18,reused_formal_verified_summary_v7.csv,verified_reproduced
+performance_cost,confidence,lasttok4__noprompt,CostSave_zero_if_infeasible,15.202053613757641,3.177159760534723,10.094344143961056,5,5,5,15.20 ± 3.18,reused_formal_verified_summary_v7.csv,verified_reproduced
+performance_cost,proxrouter,lasttok4__noprompt,AvgAcc,69.31975402832032,1.061244818700205,1.1262405652180312,5,5,5,69.32 ± 1.06,reused_formal_verified_summary_v7.csv,verified_reproduced
+performance_cost,proxrouter,lasttok4__noprompt,PerfGain,5.114123821258545,0.5578151296981692,0.3111577189201853,5,5,5,5.11 ± 0.56,reused_formal_verified_summary_v7.csv,verified_reproduced
+performance_cost,proxrouter,lasttok4__noprompt,CostSave,46.297468183079815,8.25046726368264,68.07021006909892,5,5,5,46.30 ± 8.25,reused_formal_verified_summary_v7.csv,verified_reproduced
+performance_cost,proxrouter,lasttok4__noprompt,CostSave_zero_if_infeasible,46.297468183079815,8.25046726368264,68.07021006909892,5,5,5,46.30 ± 8.25,reused_formal_verified_summary_v7.csv,verified_reproduced
+performance,inductive_positive_pearson_item_cf,training matrix for accuracy,AvgAcc,68.01203874910125,1.063104856811619,1.130191936576453,5,5,,68.01 ± 1.06,reviewer1_summary_v5.csv,verified_reproduced
+performance,query_knn,lasttok4__prompt,AvgAcc,73.06956125726623,0.7983571273328991,0.6373741027632389,5,5,,73.07 ± 0.80,reviewer1_summary_v5.csv,verified_reproduced
+performance_cost,inductive_positive_pearson_item_cf,training matrix for accuracy,AvgAcc,63.63211457083388,1.1016514346167061,1.2136358833930467,5,5,,63.63 ± 1.10,reviewer1_summary_v5.csv,verified_reproduced
+performance_cost,inductive_positive_pearson_item_cf,training matrix for accuracy,PerfGain,-3.513167710644771,0.5743159215077499,0.3298387776972959,5,5,,-3.51 ± 0.57,reviewer1_summary_v5.csv,verified_reproduced
+performance_cost,inductive_positive_pearson_item_cf,training matrix for accuracy,CostSave,,,,0,5,0,N/A,reviewer1_summary_v5.csv,verified_reproduced
+performance_cost,query_knn,lasttok4__noprompt,AvgAcc,69.62790792412616,0.9511599678103915,0.9047052843650649,5,5,,69.63 ± 0.95,reviewer1_summary_v5.csv,verified_reproduced
+performance_cost,query_knn,lasttok4__noprompt,PerfGain,5.5870674094992,0.99345809365988,0.986958983858323,5,5,,5.59 ± 0.99,reviewer1_summary_v5.csv,verified_reproduced
+performance_cost,query_knn,lasttok4__noprompt,CostSave,50.05772886364086,4.11157500371729,16.90504901119283,5,5,5,50.06 ± 4.11,reviewer1_summary_v5.csv,verified_reproduced

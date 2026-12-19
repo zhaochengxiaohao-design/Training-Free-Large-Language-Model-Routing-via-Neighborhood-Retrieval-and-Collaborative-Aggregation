@@ -89,6 +89,7 @@ RouterBench uses five seeds, native 384-dimensional embeddings, and task-family 
 ## Contents
 
 - [Main experimental results](#main-experimental-results)
+- [Reproduce the LLMRouterBench main experiments](#reproduce-the-llmrouterbench-main-experiments)
 - [Release scope](#release-scope)
 - [Method](#method)
 - [Install](#install)
@@ -101,7 +102,11 @@ RouterBench uses five seeds, native 384-dimensional embeddings, and task-family 
 
 ## Release scope
 
-This repository provides the fully observed core router. It does not include the original benchmark matrices, embedding caches, or the full evaluation pipeline, so it cannot reproduce every paper table or figure on its own.
+This repository provides the core router and, in `reproduction/llmrouterbench-main/`, frozen inputs and a runner for the two full-observation LLMRouterBench settings. RouterBench's original frozen feature file, cold-start/probe inputs, and figure assets are not included, so the bundle does not reproduce every paper table or figure.
+
+## Reproduce the LLMRouterBench main experiments
+
+The focused reproduction package runs all five seeds for Performance and Performance-Cost. It includes the processed input arrays, evaluation code, reference metrics, and SHA256 provenance. See [`reproduction/llmrouterbench-main/README.md`](reproduction/llmrouterbench-main/README.md) for setup and commands.
 
 ## Method
 

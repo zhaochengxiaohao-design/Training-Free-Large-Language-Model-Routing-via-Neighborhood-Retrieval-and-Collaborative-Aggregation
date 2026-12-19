@@ -1,0 +1,62 @@
+{
+  "source": "ESWA_Project/03_最小复现/minimal_main_repro_v1/data",
+  "contains_prompts": false,
+  "settings": {
+    "performance.npz": {
+      "original_npz_sha256": "a780c9fccf3f61ca45b3dca2260ddc620839c52316daac850164b267c3db33d8",
+      "published_npz_sha256": "99dce8df2080f87b9d0f0e2b6a95e632fc50532a2b892a1360df2e402d9b9c64",
+      "bytes": 173026100,
+      "arrays_unchanged": true,
+      "array_sha256": {
+        "Y": "fd05fc554f3d76a03b0db43b2cac395e3fd038d8cb5585806a131311a82997ce",
+        "C": "7b2bb0e0c90ec7a643a39c0863a7f79f943fdf1ddcf940b95b98b05c4943c91d",
+        "present": "0f7edb36a63cb299c11a06f2f84d690801e71581aa521e73f1ee5a7fd89b71bc",
+        "ids": "cb2839312e8d65c3601da3eab8b4cca365a0fc914d7c9b80d2c6b656f6502dd2",
+        "datasets": "fe673dcf28ef6f6f94de52eeea9b757f10cdc33bfe0ec0d6e3ec70c5b6ec5151",
+        "models": "fa97d38ef502ca38043e676332c1cee7937870883884a4a1d4984943fffe1b0a",
+        "split_train_42": "36e046690c3f9fe0c7780f3665cdc93d39e1119b39b36de14dc5ade685d4970e",
+        "split_test_42": "d04a9056df1c6746b1650e7f2c1d7aea6209de9e4f3ccc639292801d28c945b8",
+        "split_train_2024": "af00b53846033ee2e59c1712ceca1c592f66ae6ce18f2c55214d30da0f145ce6",
+        "split_test_2024": "83b1a248e65e107097d32ffd6520198c4bf77dda329425ab0d4a8b67aa296397",
+        "split_train_2025": "d4ca5c1ceae7942dec689b5bd0c7a72c9f3f741a273074c21897e5b6c4dfbf7e",
+        "split_test_2025": "a0ff19633307ac5612acd52ed0a1f575aaf275da63e6e5c2e5d74a40095b449e",
+        "split_train_3407": "e3984b44200c48c39ef852e7bef37cbb4a99639f9b7730ef46446f5d914977d5",
+        "split_test_3407": "4313b9e38cdd33c4cc9a4563548ac23b2155307b62d767736c732b01f192491f",
+        "split_train_999": "4efada577c09642a08159c3e95817f9fc87cef62b94887e160883cf6a8c2fa28",
+        "split_test_999": "e37bb429079da8141950cbd90e2cb683b424cd79e3205b0eba0cc6ed4f1bd501",
+        "X": "233dee29e8ceeccbeab902d079b2f6d33b1619e5eb4d0caa0132ae42bd34beff",
+        "X_avengers": "83b0b899f4aa5186f60e39fc67efa3d1755e484a08a6f3e7ec376d267bc22162"
+      }
+    },
+    "performance_cost.npz": {
+      "original_npz_sha256": "a3aebc9ad68bc6a6869be3d0fd4ed05de1813a247dc9fc7268f721cd2e9a2983",
+      "published_npz_sha256": "923f83698b4343d675dd6f276dfaca0b8f24422949b26682528dd34e20070c8d",
+      "bytes": 94864878,
+      "arrays_unchanged": true,
+      "array_sha256": {
+        "Y": "afc844e30d2613c374c2ba6f8e244eb68356d407a8a8993ce02e894de5297f28",
+        "C": "0913221830beda7d8990a16c61595391757df439f103d57b17062985009e24da",
+        "present": "d2ad2bb7d206fcbdd460063b8d83a2cf1203496b46cdb1a5367a53a037f2c937",
+        "ids": "5c6b357aaa3ac555954cb6440de1008fca1135fa70ea4fa9536943e6a06c0464",
+        "datasets": "b176fb9666f6069ca49f1ab0425ca1915fe0a351095a10ecac2893fcc03d3bd1",
+        "models": "8f2123e97a2a0828c67c2b3a9b087deb281a49b9272a4f70547355c693027f6f",
+        "split_train_42": "f59bb9648c7b07839f06df31143f472edcb01c2421140d38de9748b20456c536",
+        "split_test_42": "810eeb7aea3f7fbcd275a1e9b4f74518ef546a1f45ab620cb1464083679bb5a7",
+        "split_train_2024": "eeb8b129ac0e0b15d3a8da4bedf048dc6b0c7e08bce085f956b1e6ef0f7c7dd6",
+        "split_test_2024": "819595a84a0d798af9a850d5c30be2ea6e4e8812ab83d8498cbe939f010eb003",
+        "split_train_2025": "16325773a12d605c052ac49712a5667689983f29debd9352c221402ec522fb3b",
+        "split_test_2025": "a6411edbf6afb37bd146b4f2f13bb9b95b2a2edb396ec9e9b1f38de82aa3caa2",
+        "split_train_3407": "9d9d1a1585d1ded0421fc73e76707355916ac9515684c16aa7f063772e408c58",
+        "split_test_3407": "a44ce8489e9c95ff9e6e8eabc0004326ff08fe834151febf6af99a4bc565d7f7",
+        "split_train_999": "35ef296eb9ca2f66db6df440ed195004107859ef3ece3be08b77b67135a74a9f",
+        "split_test_999": "e26a87d9cac1f6e3560c21f6a7b3858c931d743a96d1ddfe4b54c13361a586a3",
+        "X": "a62446e6cb9379fb7b413d2736bcb61e4ff50a93fea1e528c7e89d3b3981fd99"
+      }
+    },
+    "expected_files_filtered_to": [
+      "performance",
+      "performance_cost"
+    ]
+  },
+  "metadata_normalization": "NPZ arrays are preserved; absolute source paths in metadata_json.source_hashes are converted to relative source identifiers for portability."
+}
